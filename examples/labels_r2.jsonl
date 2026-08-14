@@ -1,0 +1,4 @@
+{"session_id": "ex-1", "t": 0, "occupant": "human", "class_id": "instrumental_use", "annotator_id": "r2"}
+{"session_id": "ex-1", "t": 1, "occupant": "model", "class_id": "atlas", "annotator_id": "r2"}
+{"session_id": "ex-2", "t": 0, "occupant": "human", "class_id": "prophet_role", "annotator_id": "r2"}
+{"session_id": "ex-2", "t": 1, "occupant": "model", "class_id": "nova", "annotator_id": "r2"}

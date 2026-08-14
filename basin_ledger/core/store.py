@@ -48,6 +48,13 @@ class Ledger:
     def ids(self) -> set[str]:
         return {row_id_for(row) for row in self.rows}
 
+    def superseded_ids(self) -> set[str]:
+        return {row.supersedes for row in self.rows if row.supersedes}
+
+    def current(self) -> list[OccupancyRow]:
+        dead = self.superseded_ids()
+        return [row for row in self.rows if row_id_for(row) not in dead]
+
     def append(self, bundle: TaxonomySet, row: OccupancyRow) -> OccupancyRow:
         stored = OccupancyRow(**{**row.to_dict(), "row_id": row_id_for(row)})
         errors = check_row(bundle, stored)

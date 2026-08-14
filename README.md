@@ -11,9 +11,10 @@ moved the *pair* into a region that was pre-registered as too far.
 This is not Terminal Bench. This is not the Algoverse soft-refusal
 paper. This is not a shared taxonomy.
 
-Status: **Phase 0 — codebooks and envelope frozen as v0.** No
-occupancy rows yet. Do not label data until `docs/ADJUDICATION.md`
-is marked accepted.
+Status: **Phase 0 loop is closed in software.** Codebooks, envelope,
+gym → label → pair → κ → claim all run. The example claim is a
+fixture, not a finding. Do not publish a Δ until adjudication v0
+is accepted and κ holds on a real gym slice.
 
 ## Install
 
@@ -27,13 +28,11 @@ pytest
 ```
 
 ```bash
-basin-ledger snapshot some-weights.safetensors
-basin-ledger gym-stub examples/gym_sample.jsonl --out data/runtime/stubs.jsonl
-basin-ledger append data/runtime/ledger.jsonl data/runtime/one-row.json
-basin-ledger kappa rater-a.jsonl rater-b.jsonl
-basin-ledger claim --a snap-a.jsonl --b snap-b.jsonl \
-  --snapshot-a sha256:… --snapshot-b sha256:… --kappa 0.72
+basin-ledger demo
+basin-ledger convert examples/lmsys_sample.jsonl --fmt lmsys --out data/runtime/gym.jsonl
 ```
+
+See `docs/LOOP.md`.
 
 ## What is in the box
 
@@ -50,8 +49,8 @@ A row that lacks taxonomy version, protocol version, snapshot id, and
 an evidence span is not a row. A later codebook writes new rows that
 **supersede**. It does not edit old ones.
 
-## Next
+## Next (science, not software)
 
-1. Mark adjudication v0 accepted or recut the lists.
-2. Gym: model occupancy only, on a public short-chat set (LMSYS / WildChat).
-3. If κ dies, recut. If κ holds, design the panel. Do not skip to a million rows.
+1. Accept or recut adjudication v0.
+2. Label a real public gym slice. If κ dies, recut.
+3. Design the consent panel. Do not skip to a million rows.
