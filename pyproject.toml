@@ -9,6 +9,7 @@ description = "Coupled occupancy ledger: versioned human and model taxonomies, p
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Edward Lue Chee Lip" }]
 keywords = ["basins", "occupancy", "provenance", "taxonomy", "rlhf"]
 dependencies = [

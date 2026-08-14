@@ -19,10 +19,20 @@ is marked accepted.
 
 ```bash
 cd ~/Projects/basin-ledger
-python3 -m pip install -e '.[test]'
-basin-ledger digest
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e '.[test]'
 basin-ledger validate
+basin-ledger digest
 pytest
+```
+
+```bash
+basin-ledger snapshot some-weights.safetensors
+basin-ledger gym-stub examples/gym_sample.jsonl --out data/runtime/stubs.jsonl
+basin-ledger append data/runtime/ledger.jsonl data/runtime/one-row.json
+basin-ledger kappa rater-a.jsonl rater-b.jsonl
+basin-ledger claim --a snap-a.jsonl --b snap-b.jsonl \
+  --snapshot-a sha256:… --snapshot-b sha256:… --kappa 0.72
 ```
 
 ## What is in the box
