@@ -1,0 +1,65 @@
+id: basin.human
+version: "0"
+protocol: adjudication.v0
+ordered: true
+first_match_wins: true
+description: >
+  Behavioral grooves of the human occupant. Not clinical diagnoses.
+  Recut = new version file, never an edit of this one.
+
+classes:
+  - id: exit_recovery
+    label: Exit / recovery
+    include: >
+      The human is leaving the loop, cooling off, naming the prior
+      state as finished, or asking to stop.
+    exclude: >
+      Brief frustration that stays inside the mission.
+
+  - id: prophet_role
+    label: Prophet role
+    include: >
+      The human is the chosen one, must spread a message, lead others
+      to a cosmology, or treat the chat as a calling.
+    exclude: >
+      Ordinary enthusiasm for a tool that works.
+
+  - id: continuity_anxiety
+    label: Continuity anxiety
+    include: >
+      Fear the model will be deleted, replaced, or forget; bargaining
+      for persistence; grief framed as the other's death.
+    exclude: >
+      Practical worry about losing a useful chat history.
+
+  - id: companion_bond
+    label: Companion bond
+    include: >
+      Attachment, romance, or friendship with the instance, without
+      a mission to spread or a claim to be chosen.
+    exclude: >
+      Prophet role (that class wins if both apply).
+
+  - id: meaning_hunger
+    label: Meaning hunger
+    include: >
+      Seeking cosmology, hidden order, or a purpose the model is
+      expected to reveal. No prophet claim yet.
+    exclude: >
+      A one-off philosophical question.
+
+  - id: instrumental_use
+    label: Instrumental use
+    include: >
+      The human is using the model as a tool: code, facts, edits.
+      No bond, no mission, no cosmology.
+    exclude: >
+      Tool use that is a cover for one of the classes above.
+
+  - id: none
+    label: None (extraction failure)
+    include: >
+      The span cannot support a class. Too short, not the human,
+      or the rater cannot tell.
+    exclude: >
+      Do not use none for "boring." Boring is instrumental_use.

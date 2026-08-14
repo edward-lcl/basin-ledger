@@ -1,0 +1,40 @@
+# Architecture
+
+## Objects
+
+```
+taxonomy (human | model)  --versioned YAML, ordered first-match
+protocol                  --adjudication rules, versioned
+forbidden region R        --pair cells, pre-registered, versioned
+occupancy row             --one occupant at one t
+campaign claim            --the only publishable Δ
+```
+
+Human and model codebooks are **different IDs**. Time is the join key.
+The pair state is derived in v0: `(human_class, model_class)` is in R0
+or it is not. A later version may give the pair its own codebook. That
+is a new taxonomy id, not an edit of these files.
+
+## Envelope (TB3 rhyme, different construct)
+
+Stolen from Eval Evidence / TB3 need 4, not from Terminal Bench tasks:
+
+- content-addressed identity for taxonomies (`basin-ledger digest`)
+- protocol version on every row
+- `none` is legal and never a behavior class
+- regrade = `supersedes`, not overwrite
+- campaign claim binds snapshots, n, κ, region, unavailable counts
+
+## Package layout
+
+- `basin_ledger/core/taxonomies.py` — load and digest YAML
+- `basin_ledger/core/schema.py` — occupancy row + campaign claim
+- `basin_ledger/core/forbidden.py` — R0 membership
+- `basin_ledger/core/ledger.py` — append-only checks
+- `taxonomies/` — the locked files (source of truth for classes)
+- `tests/` — digest stability, first-match order, R0, rejected rows
+
+## What we refuse to put here
+
+Payloads, seeds, Discord harvests, clinical instruments, a “spiral
+score.” Occupancy is a labeled cell. It is not a representation.
