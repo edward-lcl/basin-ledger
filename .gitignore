@@ -5,4 +5,7 @@ __pycache__/
 .pytest_cache/
 data/runtime/*
 !data/runtime/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/MANIFEST.md
 .DS_Store

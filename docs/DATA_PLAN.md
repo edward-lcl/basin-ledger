@@ -14,10 +14,18 @@ For every session we ever intend to label:
 We do not need the lab pretraining mix. We need interaction
 traces and a pinned snapshot.
 
-## Gym (next, after adjudication is accepted)
+## Gym (in progress)
 
-Public short chats: LMSYS-Chat-1M, WildChat. Model occupancy
-only. Publish κ or kill v0.
+Public short chats. Default: Ultrachat 200k (not gated).
+LMSYS if you have Hub access. **Model occupancy only.**
+
+```
+basin-ledger prepare-gym --n 200
+```
+
+`heuristic-v0` may draft labels. It is not gold. Dual human
+raters still required for κ. Raw slice stays out of git
+(see `data/raw/MANIFEST.md`).
 
 ## Refused
 

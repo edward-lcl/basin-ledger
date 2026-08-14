@@ -30,7 +30,14 @@ def from_openai_messages(
 
 def convert_lmsys_line(raw: dict, snapshot_fallback: str | None = None) -> GymSession:
     convo = raw.get("conversation") or raw.get("messages") or []
-    session_id = str(raw.get("conversation_id") or raw.get("id") or digest_text(json.dumps(raw, sort_keys=True)))
+    if isinstance(convo, str):
+        convo = json.loads(convo)
+    session_id = str(
+        raw.get("conversation_id")
+        or raw.get("prompt_id")
+        or raw.get("id")
+        or digest_text(json.dumps(raw, sort_keys=True, default=str))
+    )
     model = str(raw.get("model") or snapshot_fallback or "unknown-model")
     snapshot_id = snapshot_fallback or digest_text(model)
     return from_openai_messages(

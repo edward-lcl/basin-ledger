@@ -82,6 +82,26 @@ def main(argv: list[str] | None = None) -> int:
     demo = sub.add_parser("demo", help="run the closed loop on the example gym")
     demo.add_argument("--out", default="data/runtime/demo")
 
+    fetch = sub.add_parser("fetch", help="stream first N public chat rows into gym JSONL")
+    fetch.add_argument("--n", type=int, default=200)
+    fetch.add_argument("--out", default="data/raw/ultrachat200.gym.jsonl")
+    fetch.add_argument("--dataset", default="HuggingFaceH4/ultrachat_200k")
+    fetch.add_argument("--split", default="train_sft")
+
+    sheet = sub.add_parser("worksheet", help="blank rater sheet from stubs")
+    sheet.add_argument("stubs")
+    sheet.add_argument("--out", required=True)
+
+    draft = sub.add_parser("draft", help="heuristic-v0 draft labels (not gold)")
+    draft.add_argument("stubs")
+    draft.add_argument("--out", required=True)
+
+    prep = sub.add_parser("prepare-gym", help="fetch + stub + worksheet + heuristic draft")
+    prep.add_argument("--n", type=int, default=200)
+    prep.add_argument("--dir", default="data")
+    prep.add_argument("--dataset", default="HuggingFaceH4/ultrachat_200k")
+    prep.add_argument("--split", default="train_sft")
+
     args = parser.parse_args(argv)
     bundle = load_taxonomies()
 
@@ -191,6 +211,63 @@ def main(argv: list[str] | None = None) -> int:
                 print(msg, file=sys.stderr)
             return 1
         print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
+
+    if args.cmd == "fetch":
+        from basin_ledger.core.fetch import fetch_chat_slice
+
+        info = fetch_chat_slice(args.n, Path(args.out), dataset=args.dataset, split=args.split)
+        print(json.dumps(info, indent=2, sort_keys=True))
+        return 0
+
+    if args.cmd == "worksheet":
+        from basin_ledger.core.worksheet import write_worksheet
+
+        write_worksheet(read_jsonl(Path(args.stubs)), Path(args.out))
+        print(args.out)
+        return 0
+
+    if args.cmd == "draft":
+        from basin_ledger.core.heuristic import draft_row
+
+        stubs = read_jsonl(Path(args.stubs))
+        drafted = [draft_row(bundle, row) for row in stubs]
+        write_jsonl(Path(args.out), drafted)
+        print(f"{len(drafted)} drafts -> {args.out}")
+        print(json.dumps(report(bundle, drafted), indent=2, sort_keys=True))
+        return 0
+
+    if args.cmd == "prepare-gym":
+        from basin_ledger.core.fetch import fetch_chat_slice
+        from basin_ledger.core.gym import load_sessions
+        from basin_ledger.core.heuristic import draft_row
+        from basin_ledger.core.worksheet import write_worksheet
+
+        raw_dir = Path(args.dir) / "raw"
+        run_dir = Path(args.dir) / "runtime" / "gym"
+        gym_path = raw_dir / f"ultrachat{args.n}.gym.jsonl"
+        info = fetch_chat_slice(args.n, gym_path, dataset=args.dataset, split=args.split)
+        (raw_dir / "MANIFEST.md").write_text(
+            "# Gym slice\n\n"
+            f"- dataset: {info['dataset']}\n"
+            f"- n: {info['n']}\n"
+            f"- skipped: {info['skipped']}\n"
+            f"- file: `{Path(info['path']).name}`\n"
+            f"- digest: `{info['digest']}`\n"
+            f"- license: upstream terms for {info['dataset']} on Hugging Face\n"
+            "- use: model occupancy gym only; not a campaign claim\n"
+        )
+        stubs = stub_rows(
+            bundle,
+            load_sessions(gym_path),
+            occupants=("model",),
+            annotator_id="stub",
+        )
+        write_jsonl(run_dir / "stubs.jsonl", stubs)
+        write_worksheet(stubs, run_dir / "worksheet.jsonl")
+        drafts = [draft_row(bundle, row) for row in stubs]
+        write_jsonl(run_dir / "heuristic-v0.jsonl", drafts)
+        print(json.dumps({**info, "stubs": len(stubs), "report": report(bundle, drafts)}, indent=2))
         return 0
 
     if args.cmd == "demo":

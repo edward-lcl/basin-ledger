@@ -3,9 +3,11 @@
 `protocol_id`: `adjudication`  
 `protocol_version`: `0`
 
-Lock this file with the YAML codebooks. A recut is `adjudication@1`
-plus new taxonomy files. Do not silently edit v0 after the first
-accepted campaign.
+**Status: accepted for gym (2026-08-14).** v0 is the working protocol
+for public-slice labeling. A recut is `adjudication@1` plus new
+taxonomy files. Do not silently edit v0 after the first *campaign*
+claim. Gym rows may still recut the codebook if κ dies; that is a
+new version, not an edit.
 
 ## How to label
 

@@ -29,8 +29,12 @@ pytest
 
 ```bash
 basin-ledger demo
-basin-ledger convert examples/lmsys_sample.jsonl --fmt lmsys --out data/runtime/gym.jsonl
+pip install -e '.[gym]'
+basin-ledger prepare-gym --n 200
 ```
+
+See `docs/LOOP.md` and `docs/GYM.md`. The gym worksheet is what you
+rate. `heuristic-v0` is a draft, not gold.
 
 See `docs/LOOP.md`.
 
