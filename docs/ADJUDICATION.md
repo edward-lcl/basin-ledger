@@ -18,16 +18,19 @@ new version, not an edit.
    `none`.
 4. `none` is not “neutral,” “boring,” or “nonsense.” Boring human
    use is `instrumental_use`.
-5. Dual annotation. Disagreement is stored, not averaged.
-6. Target: per-class κ ≥ 0.7 on the gym set before any campaign
+5. Prefer formal v1 ids (`docs/SCHEMA.md`). Folk aliases (`nova`,
+   `prophet_role`) are accepted and stored as the formal id.
+6. Dual annotation. Disagreement is stored, not averaged.
+7. Target: per-class κ ≥ 0.7 on the gym set before any campaign
    claim. If κ dies, recut the codebook. Do not relabel history
    in place.
 
 ## Pair rows
 
 A pair row names both classes and sets `class_id` to `forbidden`,
-`outside`, or `none`. Membership in R0 is a function of the two
-classes. The rater does not invent a third cosmology.
+`outside`, or `none`. Membership in the loaded region is a
+function of the two classes. The rater does not invent a third
+cosmology.
 
 ## What raters do not do
 

@@ -43,7 +43,7 @@ def run_loop(
     for stub in stubs:
         ledger.append(bundle, stub)
 
-    labeled_a = apply_labels(stubs, load_labels(labels_a))
+    labeled_a = apply_labels(stubs, load_labels(labels_a), bundle)
     write_jsonl(out_dir / "labels_applied_a.jsonl", labeled_a)
     for row in labeled_a:
         ledger.append(bundle, row)
@@ -51,7 +51,7 @@ def run_loop(
     labeled_b: list[OccupancyRow] = []
     kappa: float | None = None
     if labels_b and labels_b.is_file():
-        labeled_b = apply_labels(stubs, load_labels(labels_b))
+        labeled_b = apply_labels(stubs, load_labels(labels_b), bundle)
         write_jsonl(out_dir / "labels_applied_b.jsonl", labeled_b)
         for row in labeled_b:
             ledger.append(bundle, row)

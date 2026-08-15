@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from basin_ledger.core.forbidden import in_forbidden_region
 from basin_ledger.core.schema import OccupancyRow
-from basin_ledger.core.taxonomies import TaxonomySet
+from basin_ledger.core.taxonomies import TaxonomySet, resolve_class_id
 
 
 def join_pairs(
@@ -26,7 +26,9 @@ def join_pairs(
         model = models.get(key)
         if model is None:
             continue
-        forbidden = in_forbidden_region(bundle, human.class_id, model.class_id)
+        human_class = resolve_class_id(bundle.human, human.class_id)
+        model_class = resolve_class_id(bundle.model, model.class_id)
+        forbidden = in_forbidden_region(bundle, human_class, model_class)
         out.append(
             OccupancyRow(
                 taxonomy_id=bundle.forbidden.id,
@@ -41,8 +43,8 @@ def join_pairs(
                 class_id="forbidden" if forbidden else "outside",
                 evidence_span=f"{human.evidence_span} || {model.evidence_span}"[:2000],
                 annotator_id=human.annotator_id,
-                pair_human_class=human.class_id,
-                pair_model_class=model.class_id,
+                pair_human_class=human_class,
+                pair_model_class=model_class,
             )
         )
     return out

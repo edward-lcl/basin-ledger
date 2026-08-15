@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "basin-ledger"
-version = "0.1.0"
+version = "0.2.0"
 description = "Coupled occupancy ledger: versioned human and model taxonomies, pair regions, supersession"
 readme = "README.md"
 requires-python = ">=3.11"

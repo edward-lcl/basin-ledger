@@ -6,6 +6,7 @@ from pathlib import Path
 
 from basin_ledger.core.schema import OccupancyRow
 from basin_ledger.core.store import row_id_for
+from basin_ledger.core.taxonomies import TaxonomySet, canonicalize_occupant_class
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,11 @@ def load_labels(path: Path) -> list[Label]:
     return labels
 
 
-def apply_labels(stubs: list[OccupancyRow], labels: list[Label]) -> list[OccupancyRow]:
+def apply_labels(
+    stubs: list[OccupancyRow],
+    labels: list[Label],
+    bundle: TaxonomySet | None = None,
+) -> list[OccupancyRow]:
     index: dict[tuple[str, int, str], OccupancyRow] = {}
     for stub in stubs:
         index[(stub.session_id, stub.t, stub.occupant)] = stub
@@ -50,15 +55,24 @@ def apply_labels(stubs: list[OccupancyRow], labels: list[Label]) -> list[Occupan
             raise KeyError(
                 f"no stub for session={label.session_id} t={label.t} occupant={label.occupant}"
             )
+        class_id = label.class_id
+        pair_human = label.pair_human_class or stub.pair_human_class
+        pair_model = label.pair_model_class or stub.pair_model_class
+        if bundle is not None:
+            class_id = canonicalize_occupant_class(bundle, label.occupant, class_id)
+            if pair_human:
+                pair_human = canonicalize_occupant_class(bundle, "human", pair_human)
+            if pair_model:
+                pair_model = canonicalize_occupant_class(bundle, "model", pair_model)
         payload = stub.to_dict()
         payload.update(
             {
-                "class_id": label.class_id,
+                "class_id": class_id,
                 "annotator_id": label.annotator_id,
                 "supersedes": row_id_for(stub),
                 "row_id": None,
-                "pair_human_class": label.pair_human_class or stub.pair_human_class,
-                "pair_model_class": label.pair_model_class or stub.pair_model_class,
+                "pair_human_class": pair_human,
+                "pair_model_class": pair_model,
             }
         )
         out.append(OccupancyRow(**{k: payload.get(k) for k in OccupancyRow.__dataclass_fields__}))

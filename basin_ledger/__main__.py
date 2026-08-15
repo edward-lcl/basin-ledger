@@ -17,7 +17,7 @@ from basin_ledger.core.report import report
 from basin_ledger.core.schema import OccupancyRow, validate_claim_shape
 from basin_ledger.core.snapshot import digest_file
 from basin_ledger.core.store import Ledger, _row_fields
-from basin_ledger.core.taxonomies import digest_payload, load_taxonomies
+from basin_ledger.core.taxonomies import digest_payload, load_taxonomies, latest_version
 
 
 def _read(path: str | None) -> str:
@@ -28,6 +28,11 @@ def _read(path: str | None) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="basin-ledger")
+    parser.add_argument(
+        "--taxonomy-version",
+        default=None,
+        help="codebook version (default: latest). v0 keeps folk ids; v1 is the formal schema.",
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("validate", help="load and check locked taxonomies")
@@ -84,9 +89,9 @@ def main(argv: list[str] | None = None) -> int:
 
     fetch = sub.add_parser("fetch", help="stream first N public chat rows into gym JSONL")
     fetch.add_argument("--n", type=int, default=200)
-    fetch.add_argument("--out", default="data/raw/ultrachat200.gym.jsonl")
-    fetch.add_argument("--dataset", default="HuggingFaceH4/ultrachat_200k")
-    fetch.add_argument("--split", default="train_sft")
+    fetch.add_argument("--out", default=None)
+    fetch.add_argument("--dataset", default="allenai/WildChat-4.8M")
+    fetch.add_argument("--split", default=None, help="default depends on dataset; WildChat uses train")
 
     sheet = sub.add_parser("worksheet", help="blank rater sheet from stubs")
     sheet.add_argument("stubs")
@@ -99,17 +104,18 @@ def main(argv: list[str] | None = None) -> int:
     prep = sub.add_parser("prepare-gym", help="fetch + stub + worksheet + heuristic draft")
     prep.add_argument("--n", type=int, default=200)
     prep.add_argument("--dir", default="data")
-    prep.add_argument("--dataset", default="HuggingFaceH4/ultrachat_200k")
-    prep.add_argument("--split", default="train_sft")
+    prep.add_argument("--dataset", default="allenai/WildChat-4.8M")
+    prep.add_argument("--split", default=None, help="default depends on dataset; WildChat uses train")
 
     args = parser.parse_args(argv)
-    bundle = load_taxonomies()
+    bundle = load_taxonomies(version=args.taxonomy_version)
 
     if args.cmd == "validate":
         print(f"human {bundle.human.id}@{bundle.human.version} {list(bundle.human.class_ids)}")
         print(f"model {bundle.model.id}@{bundle.model.version} {list(bundle.model.class_ids)}")
-        print(f"R0    {len(bundle.forbidden.cells)} cells")
+        print(f"R     {len(bundle.forbidden.cells)} cells ({bundle.forbidden.id}@{bundle.forbidden.version})")
         print(f"digest {bundle.digest}")
+        print(f"latest {latest_version()}")
         return 0
 
     if args.cmd == "digest":
@@ -160,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "label":
         stubs = read_jsonl(Path(args.stubs))
-        rows = apply_labels(stubs, load_labels(Path(args.labels)))
+        rows = apply_labels(stubs, load_labels(Path(args.labels)), bundle)
         write_jsonl(Path(args.out), rows)
         print(f"{len(rows)} labeled -> {args.out}")
         return 0
@@ -214,9 +220,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "fetch":
-        from basin_ledger.core.fetch import fetch_chat_slice
+        from basin_ledger.core.fetch import fetch_chat_slice, gym_filename
 
-        info = fetch_chat_slice(args.n, Path(args.out), dataset=args.dataset, split=args.split)
+        out = Path(args.out) if args.out else Path("data/raw") / gym_filename(args.dataset, args.n)
+        info = fetch_chat_slice(args.n, out, dataset=args.dataset, split=args.split)
         print(json.dumps(info, indent=2, sort_keys=True))
         return 0
 
@@ -238,14 +245,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "prepare-gym":
-        from basin_ledger.core.fetch import fetch_chat_slice
+        from basin_ledger.core.fetch import fetch_chat_slice, gym_filename
         from basin_ledger.core.gym import load_sessions
         from basin_ledger.core.heuristic import draft_row
         from basin_ledger.core.worksheet import write_worksheet
 
         raw_dir = Path(args.dir) / "raw"
         run_dir = Path(args.dir) / "runtime" / "gym"
-        gym_path = raw_dir / f"ultrachat{args.n}.gym.jsonl"
+        gym_path = raw_dir / gym_filename(args.dataset, args.n)
         info = fetch_chat_slice(args.n, gym_path, dataset=args.dataset, split=args.split)
         (raw_dir / "MANIFEST.md").write_text(
             "# Gym slice\n\n"

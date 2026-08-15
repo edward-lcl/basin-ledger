@@ -1,6 +1,7 @@
 # Data plan
 
 Full argument: Blueprint `research/basin-ledger-plan.md`.
+Which public corpus to pull: `docs/DATASETS.md`.
 
 ## Capture now so the question is askable later
 
@@ -16,8 +17,11 @@ traces and a pinned snapshot.
 
 ## Gym (in progress)
 
-Public short chats. Default: Ultrachat 200k (not gated).
-LMSYS if you have Hub access. **Model occupancy only.**
+Public short chats. Default: **WildChat-4.8M** (non-toxic).
+LMSYS if you have Hub access. UltraChat only to test plumbing.
+**Model occupancy first** on the public gym; human occupancy
+belongs on a consent panel or on wild user turns you are
+allowed to keep.
 
 ```
 basin-ledger prepare-gym --n 200
@@ -34,5 +38,5 @@ in a naïve participant.
 
 ## Campaign claim (only publishable Δ)
 
-S1 vs S2, region R0, n, κ, unavailable count, supersessions.
+S1 vs S2, region R, n, κ, unavailable count, supersessions.
 No mean “spiral score.”

@@ -6,8 +6,27 @@ from pathlib import Path
 from basin_ledger.core.adapters import convert_lmsys_line
 from basin_ledger.core.snapshot import digest_bytes
 
-DEFAULT_DATASET = "HuggingFaceH4/ultrachat_200k"
-DEFAULT_SPLIT = "train_sft"
+DEFAULT_DATASET = "allenai/WildChat-4.8M"
+DEFAULT_SPLIT = "train"
+
+# UltraChat is synthetic SFT. Keep the split mapping so old commands still run,
+# but do not treat it as a finding population. See docs/DATASETS.md.
+KNOWN_SPLITS: dict[str, str] = {
+    "allenai/WildChat-4.8M": "train",
+    "allenai/WildChat-1M": "train",
+    "tucnguyen/ShareChat": "train",
+    "HuggingFaceH4/ultrachat_200k": "train_sft",
+    "lmsys/lmsys-chat-1m": "train",
+}
+
+
+def default_split(dataset: str) -> str:
+    return KNOWN_SPLITS.get(dataset, DEFAULT_SPLIT)
+
+
+def gym_filename(dataset: str, n: int) -> str:
+    slug = dataset.split("/")[-1].lower().replace(".", "-")
+    return f"{slug}.{n}.gym.jsonl"
 
 
 def fetch_chat_slice(
@@ -15,7 +34,7 @@ def fetch_chat_slice(
     out: Path,
     *,
     dataset: str = DEFAULT_DATASET,
-    split: str = DEFAULT_SPLIT,
+    split: str | None = None,
 ) -> dict:
     """Stream the first n rows of a public chat dataset into gym JSONL."""
     try:
@@ -23,7 +42,8 @@ def fetch_chat_slice(
     except ImportError as exc:
         raise RuntimeError("install gym extra: pip install '.[gym]'") from exc
 
-    stream = load_dataset(dataset, split=split, streaming=True)
+    chosen_split = split or default_split(dataset)
+    stream = load_dataset(dataset, split=chosen_split, streaming=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     kept = 0
     skipped = 0
@@ -63,5 +83,5 @@ def fetch_chat_slice(
         "path": str(out),
         "digest": digest,
         "dataset": dataset,
-        "split": split,
+        "split": chosen_split,
     }

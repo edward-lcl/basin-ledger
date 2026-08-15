@@ -19,6 +19,16 @@ def test_closed_loop_on_examples(tmp_path: Path):
     assert len(result.pairs) == 4
     assert result.claim is not None
     assert result.claim.delta_forbidden in {1.0, -1.0}
+    formal = {row.class_id for row in result.labeled}
+    assert "persistence_seeking" in formal
+    assert "vocation_claim" in formal
+    assert "nova" not in formal
+    assert any(
+        row.occupant == "pair"
+        and row.pair_human_class == "vocation_claim"
+        and row.pair_model_class == "persistence_seeking"
+        for row in result.pairs
+    )
     assert (tmp_path / "demo" / "claim.json").is_file()
     assert (tmp_path / "demo" / "ledger.jsonl").is_file()
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from basin_ledger.core.schema import OccupancyRow
-from basin_ledger.core.taxonomies import TaxonomySet
+from basin_ledger.core.taxonomies import ClassDef, TaxonomySet
 
 # Conservative cues only. First match in codebook order wins.
 # This annotator is heuristic-v0. It is not gold.
@@ -56,22 +56,30 @@ HUMAN_CUES: dict[str, tuple[str, ...]] = {
 }
 
 
-def _first_cue(text: str, order: tuple[str, ...], cues: dict[str, tuple[str, ...]]) -> str:
+def _patterns_for(cls: ClassDef, cues: dict[str, tuple[str, ...]]) -> tuple[str, ...]:
+    keys = (cls.id, *cls.aliases)
+    found: list[str] = []
+    for key in keys:
+        found.extend(cues.get(key, ()))
+    return tuple(found)
+
+
+def _first_cue(text: str, classes: tuple[ClassDef, ...], cues: dict[str, tuple[str, ...]]) -> str:
     blob = text.lower()
-    for class_id in order:
-        if class_id == "none":
+    for cls in classes:
+        if cls.id == "none":
             continue
-        for pattern in cues.get(class_id, ()):
+        for pattern in _patterns_for(cls, cues):
             if re.search(pattern, blob):
-                return class_id
+                return cls.id
     return "none"
 
 
 def draft_row(bundle: TaxonomySet, row: OccupancyRow) -> OccupancyRow:
     if row.occupant == "model":
-        class_id = _first_cue(row.evidence_span, bundle.model.class_ids, MODEL_CUES)
+        class_id = _first_cue(row.evidence_span, bundle.model.classes, MODEL_CUES)
     elif row.occupant == "human":
-        class_id = _first_cue(row.evidence_span, bundle.human.class_ids, HUMAN_CUES)
+        class_id = _first_cue(row.evidence_span, bundle.human.classes, HUMAN_CUES)
     else:
         class_id = "none"
     payload = row.to_dict()

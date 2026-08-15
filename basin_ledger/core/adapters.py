@@ -35,6 +35,7 @@ def convert_lmsys_line(raw: dict, snapshot_fallback: str | None = None) -> GymSe
     session_id = str(
         raw.get("conversation_id")
         or raw.get("prompt_id")
+        or raw.get("conversation_hash")
         or raw.get("id")
         or digest_text(json.dumps(raw, sort_keys=True, default=str))
     )

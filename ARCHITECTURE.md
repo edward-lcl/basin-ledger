@@ -27,12 +27,13 @@ Stolen from Eval Evidence / TB3 need 4, not from Terminal Bench tasks:
 
 ## Package layout
 
-- `basin_ledger/core/taxonomies.py` — load and digest YAML
+- `basin_ledger/core/taxonomies.py` — load latest (or `--taxonomy-version`), aliases, digest
 - `basin_ledger/core/schema.py` — occupancy row + campaign claim
-- `basin_ledger/core/forbidden.py` — R0 membership
+- `basin_ledger/core/forbidden.py` — R membership (aliases resolve)
 - `basin_ledger/core/ledger.py` — append-only checks
-- `taxonomies/` — the locked files (source of truth for classes)
-- `tests/` — digest stability, first-match order, R0, rejected rows
+- `taxonomies/` — v0 frozen folk cut; v1 formal schema (source of truth for ids)
+- `docs/SCHEMA.md` — why the formal names exist
+- `tests/` — digest stability, first-match order, R, aliases, rejected rows
 
 ## What we refuse to put here
 

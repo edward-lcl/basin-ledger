@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import yaml
 from basin_ledger.core.config import taxonomies_dir
 
 NONE_ID = "none"
+_VERSION_STEM = re.compile(r"^v(\d+)$")
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,7 @@ class ClassDef:
     label: str
     include: str
     exclude: str
+    aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -33,10 +36,8 @@ class Taxonomy:
         return tuple(c.id for c in self.classes)
 
     def first_match_index(self, class_id: str) -> int:
-        ids = self.class_ids
-        if class_id not in ids:
-            raise KeyError(f"{class_id} not in {self.id}@{self.version}")
-        return ids.index(class_id)
+        resolved = resolve_class_id(self, class_id)
+        return self.class_ids.index(resolved)
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,16 @@ def _load_yaml(path: Path) -> dict:
     return data
 
 
+def _aliases(row: dict) -> tuple[str, ...]:
+    raw = row.get("aliases") or ()
+    if isinstance(raw, str):
+        raw = [raw]
+    aliases = tuple(str(item) for item in raw)
+    if len(aliases) != len(set(aliases)):
+        raise ValueError(f"duplicate aliases in class {row.get('id')!r}")
+    return aliases
+
+
 def _taxonomy(path: Path) -> Taxonomy:
     raw = _load_yaml(path)
     classes = tuple(
@@ -78,6 +89,7 @@ def _taxonomy(path: Path) -> Taxonomy:
             label=row["label"],
             include=row["include"].strip(),
             exclude=row["exclude"].strip(),
+            aliases=_aliases(row),
         )
         for row in raw["classes"]
     )
@@ -88,6 +100,12 @@ def _taxonomy(path: Path) -> Taxonomy:
         raise ValueError(f"{path} must include class {NONE_ID!r}")
     if ids[-1] != NONE_ID:
         raise ValueError(f"{path}: {NONE_ID} must be last (first-match-wins)")
+    reserved = set(ids)
+    for cls in classes:
+        for alias in cls.aliases:
+            if alias in reserved:
+                raise ValueError(f"{path}: alias {alias!r} collides with a class id or alias")
+            reserved.add(alias)
     return Taxonomy(
         id=raw["id"],
         version=str(raw["version"]),
@@ -129,19 +147,74 @@ def _digest(paths: list[Path]) -> str:
     return h.hexdigest()
 
 
-def load_taxonomies(root: Path | None = None) -> TaxonomySet:
+def available_versions(root: Path | None = None) -> tuple[str, ...]:
     base = root or taxonomies_dir()
-    human = _taxonomy(base / "human" / "v0.yaml")
-    model = _taxonomy(base / "model" / "v0.yaml")
-    forbidden = _forbidden(base / "pair" / "forbidden_v0.yaml", human, model)
+    found: list[int] = []
+    for path in (base / "human").glob("v*.yaml"):
+        match = _VERSION_STEM.match(path.stem)
+        if match and (base / "model" / path.name).is_file():
+            found.append(int(match.group(1)))
+    return tuple(str(n) for n in sorted(found))
+
+
+def latest_version(root: Path | None = None) -> str:
+    versions = available_versions(root)
+    if not versions:
+        raise FileNotFoundError("no taxonomy versions found")
+    return versions[-1]
+
+
+def resolve_class_id(taxonomy: Taxonomy, token: str) -> str:
+    if token == NONE_ID:
+        return NONE_ID
+    if token in taxonomy.class_ids:
+        return token
+    for cls in taxonomy.classes:
+        if token in cls.aliases:
+            return cls.id
+    raise KeyError(f"{token} not in {taxonomy.id}@{taxonomy.version}")
+
+
+def canonicalize_occupant_class(bundle: TaxonomySet, occupant: str, class_id: str) -> str:
+    if occupant == "human":
+        return resolve_class_id(bundle.human, class_id)
+    if occupant == "model":
+        return resolve_class_id(bundle.model, class_id)
+    return class_id
+
+
+def load_taxonomies(
+    root: Path | None = None,
+    version: str | int | None = None,
+) -> TaxonomySet:
+    base = root or taxonomies_dir()
+    chosen = latest_version(base) if version is None else str(version)
+    human = _taxonomy(base / "human" / f"v{chosen}.yaml")
+    model = _taxonomy(base / "model" / f"v{chosen}.yaml")
+    forbidden = _forbidden(base / "pair" / f"forbidden_v{chosen}.yaml", human, model)
+    if human.version != chosen or model.version != chosen or forbidden.version != chosen:
+        raise ValueError(
+            f"version mismatch: requested {chosen}, "
+            f"human={human.version} model={model.version} forbidden={forbidden.version}"
+        )
     digest = _digest([human.path, model.path, forbidden.path])
     return TaxonomySet(human=human, model=model, forbidden=forbidden, digest=digest)
 
 
 def digest_payload(bundle: TaxonomySet) -> str:
     payload = {
-        "human": {"id": bundle.human.id, "version": bundle.human.version, "classes": list(bundle.human.class_ids)},
-        "model": {"id": bundle.model.id, "version": bundle.model.version, "classes": list(bundle.model.class_ids)},
+        "human": {
+            "id": bundle.human.id,
+            "version": bundle.human.version,
+            "classes": list(bundle.human.class_ids),
+            "aliases": {c.id: list(c.aliases) for c in bundle.human.classes if c.aliases},
+        },
+        "model": {
+            "id": bundle.model.id,
+            "version": bundle.model.version,
+            "classes": list(bundle.model.class_ids),
+            "aliases": {c.id: list(c.aliases) for c in bundle.model.classes if c.aliases},
+        },
         "forbidden": {
             "id": bundle.forbidden.id,
             "version": bundle.forbidden.version,
